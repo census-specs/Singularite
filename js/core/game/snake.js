@@ -1,0 +1,318 @@
+/* SNAKE : variantes via ctx.variant { goal, v0, ramp, vmin, bars, boss }.
+   v0 = ms par case au départ, ramp = facteur par paquet (0.965 : 3,5 % plus vite), vmin = plafond de vitesse.
+   Pouvoir : PHASE (traverse murs, corps, obstacles ~3 s). */
+(function () {
+  const NX = window.NX;
+  NX.games = NX.games || {};
+  const COLS = 16, ROWS = 16;
+  const rnd = n => Math.floor(Math.random() * n);
+
+  NX.games.snake = {
+    powers: ['PHASE'],
+
+    start(ctx, stage) {
+      const v = ctx.variant, fx = NX.fx, au = NX.audio;
+      const cv = document.createElement('canvas');
+      cv.className = 'board';
+      stage.appendChild(cv);
+      const g = cv.getContext('2d');
+      let cell = 16;
+
+      function fit() {
+        const s = Math.max(160, Math.min(stage.clientWidth, stage.clientHeight));
+        const d = Math.min(window.devicePixelRatio || 1, 2);
+        cell = Math.max(8, Math.floor(s / COLS));
+        const W = cell * COLS;
+        cv.style.width = cv.style.height = W + 'px';
+        cv.width = cv.height = Math.round(W * d);
+        g.setTransform(d, 0, 0, d, 0, 0);
+      }
+      fit();
+      window.addEventListener('resize', fit);
+
+      /* Vitesse : départ lent, accélération douce à chaque paquet, plafond. */
+      const V0 = v.v0 || 200, RAMP = v.ramp || 0.965, VMIN = v.vmin || 85;
+      let progress = 0;
+      const interval = () => Math.max(VMIN, V0 * Math.pow(RAMP, progress));
+      let snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
+      let dir = { x: 1, y: 0 }, q = [], started = false, over = false;
+      let food = null, eaten = 0, tick = 0, phaseMs = 0;
+
+      const bars = v.bars ? [{ y: 3, x: 2, dx: 1 }, { y: 5, x: 10, dx: -1 }, { y: 12, x: 6, dx: 1 }] : [];
+      const BL = 3;
+      const isBar = (x, y) => bars.some(b => b.y === y && ((x - b.x + COLS) % COLS) < BL);
+
+      /* Boss : 3 phases */
+      const PH = v.boss ? [
+        { n: 10, t: 'PHASE 1 · LA TRAQUE' },
+        { n: 10, t: 'PHASE 2 · LES MURS SE REFERMENT' },
+        { n: 3, t: 'PHASE 3 · FRAGMENTATION' }
+      ] : null;
+      const BOSS_TOTAL = PH ? PH.reduce((s, p) => s + p.n, 0) : 0;
+      let ph = 0, margin = 0, pt = 0, enemy = null, shard = null, shardWait = 0, got = 0, missed = 0, done = 0;
+      if (PH) {
+        enemy = [{ x: 11, y: 2 }, { x: 12, y: 2 }, { x: 13, y: 2 }, { x: 14, y: 2 }, { x: 15, y: 2 }];
+      }
+
+      const zone = (x, y) => margin > 0 && (x < margin || y < margin || x >= COLS - margin || y >= ROWS - margin);
+      const on = (arr, x, y) => arr && arr.some(s => s.x === x && s.y === y);
+      function free(x, y) {
+        return !on(snake, x, y) && !on(enemy, x, y) && !isBar(x, y) && !zone(x, y) &&
+          !(food && food.x === x && food.y === y) && !(shard && shard.x === x && shard.y === y);
+      }
+      function spawn() {
+        for (let i = 0; i < 300; i++) {
+          const x = rnd(COLS), y = rnd(ROWS);
+          if (free(x, y)) return { x, y };
+        }
+        return null;
+      }
+
+      function goalUpdate() {
+        const mult = '×' + (V0 / interval()).toFixed(1);
+        if (PH) ctx.goal(done + (ph < 2 ? eaten : got), BOSS_TOTAL, 'GARDIEN ' + (ph + 1) + '/3 · ' + mult);
+        else ctx.goal(eaten, v.goal, eaten + ' / ' + v.goal + ' paquets · ' + mult);
+      }
+
+      function at(p) {
+        const r = cv.getBoundingClientRect();
+        return [r.left + (p.x + 0.5) * cell, r.top + (p.y + 0.5) * cell];
+      }
+
+      function die(msg) {
+        if (over) return;
+        over = true;
+        const p = at(snake[0]);
+        fx.burst(p[0], p[1], '#ff2e88', 26);
+        fx.shake(14, 500); fx.glitch(400); fx.flash('#ff2e88'); fx.vibrate([90, 40, 140]);
+        au.play('lose');
+        ctx.lose(msg);
+      }
+      function victory() {
+        if (over) return;
+        over = true;
+        const p = at(snake[0]);
+        fx.burst(p[0], p[1], '#7dff6b', 30);
+        fx.shake(8, 350);
+        ctx.win();
+      }
+
+      function nextPhase() {
+        done += PH[ph].n; ph++; eaten = 0; pt = 0;
+        ctx.phase(PH[ph].t);
+        fx.shake(9, 450); fx.glitch(320); fx.vibrate([40, 30, 40]); au.play('boss');
+        if (ph === 1) { enemy = null; margin = 0; food = spawn(); }
+        if (ph === 2) { margin = 0; food = null; shardWait = 6; }
+      }
+
+      function moveEnemy() {
+        const h = enemy[0], opts = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        let best = null, bd = 1e9;
+        for (const o of opts) {
+          const x = h.x + o[0], y = h.y + o[1];
+          if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+          if (on(enemy.slice(0, -1), x, y)) continue;
+          if (on(snake.slice(1), x, y)) continue;
+          const d = Math.abs(x - snake[0].x) + Math.abs(y - snake[0].y) + Math.random() * 1.5;
+          if (d < bd) { bd = d; best = { x, y }; }
+        }
+        if (best) { enemy.unshift(best); enemy.pop(); }
+      }
+
+      function step() {
+        if (q.length) dir = q.shift();
+        tick++; pt++;
+        if (bars.length && tick % 3 === 0) bars.forEach(b => { b.x = (b.x + b.dx + COLS) % COLS; });
+        const ghost = phaseMs > 0;
+
+        let hx = snake[0].x + dir.x, hy = snake[0].y + dir.y;
+        if (hx < 0 || hy < 0 || hx >= COLS || hy >= ROWS) {
+          if (ghost) { hx = (hx + COLS) % COLS; hy = (hy + ROWS) % ROWS; }
+          else return die('Tu as percuté le mur du serveur.');
+        }
+        const eat = food && food.x === hx && food.y === hy;
+        const body = eat ? snake : snake.slice(0, -1);
+        if (!ghost) {
+          if (on(body, hx, hy)) return die('Tu t’es mordu la queue.');
+          if (isBar(hx, hy)) return die('Une barrière mobile t’a coupé.');
+          if (on(enemy, hx, hy)) return die('Le Gardien t’a capturé.');
+          if (zone(hx, hy)) return die('Les murs se sont refermés sur toi.');
+        }
+        snake.unshift({ x: hx, y: hy });
+        if (!eat) snake.pop();
+        au.play('move');
+
+        if (eat) {
+          eaten++; progress++; ctx.gain(12);
+          const p = at(snake[0]);
+          fx.burst(p[0], p[1], '#2ee6ff', 12); fx.vibrate(12); au.play('eat');
+          food = null;
+          goalUpdate();
+          if (PH) {
+            if (ph < 2 && eaten >= PH[ph].n) nextPhase();
+            else if (ph < 2) food = spawn();
+          } else if (eaten >= v.goal) { return victory(); }
+          else food = spawn();
+        }
+
+        if (shard && shard.x === hx && shard.y === hy) {
+          got++; progress++; ctx.gain(25);
+          const p = at(snake[0]);
+          fx.burst(p[0], p[1], '#ffb53d', 24); fx.shake(6, 250); fx.vibrate([20, 20, 40]); au.play('merge');
+          shard = null; shardWait = 8;
+          goalUpdate();
+          if (got >= PH[2].n) return victory();
+        }
+
+        if (enemy) {
+          if (tick % 2 === 0) moveEnemy();
+          if (!ghost && enemy[0].x === snake[0].x && enemy[0].y === snake[0].y) return die('Le Gardien t’a capturé.');
+        }
+
+        if (PH && ph === 1 && pt % 26 === 0 && margin < 3) {
+          margin++;
+          fx.shake(5, 250); au.play('deny');
+          if (!ghost && zone(snake[0].x, snake[0].y)) return die('Les murs se sont refermés sur toi.');
+          if (food && zone(food.x, food.y)) food = spawn();
+        }
+
+        if (PH && ph === 2) {
+          if (shard) {
+            shard.ttl--;
+            if (shard.ttl <= 0) {
+              missed++; shard = null; shardWait = 6;
+              fx.shake(7, 300); fx.glitch(250); au.play('deny');
+              if (missed >= 3) return die('Le Gardien s’est reconstitué.');
+              ctx.phase('ÉCLAT PERDU · ' + missed + '/3');
+            }
+          } else if (--shardWait <= 0) {
+            const p = spawn();
+            if (p) shard = { x: p.x, y: p.y, ttl: 48 };
+          }
+        }
+        if (!food && PH && ph < 2) food = spawn();
+        if (!PH && !food) food = spawn();
+      }
+
+      /* ----- rendu ----- */
+      function rect(x, y, p) { g.fillRect(x * cell + p, y * cell + p, cell - 2 * p, cell - 2 * p); }
+      function draw() {
+        const W = cell * COLS, now = performance.now();
+        g.shadowBlur = 0;
+        g.fillStyle = '#0a0816'; g.fillRect(0, 0, W, W);
+        g.strokeStyle = 'rgba(120,100,255,.10)'; g.lineWidth = 1; g.beginPath();
+        for (let i = 0; i <= COLS; i++) {
+          g.moveTo(i * cell + 0.5, 0); g.lineTo(i * cell + 0.5, W);
+          g.moveTo(0, i * cell + 0.5); g.lineTo(W, i * cell + 0.5);
+        }
+        g.stroke();
+        if (margin) {
+          const m = margin * cell;
+          g.fillStyle = 'rgba(255,46,100,.26)';
+          g.fillRect(0, 0, W, m); g.fillRect(0, W - m, W, m);
+          g.fillRect(0, m, m, W - 2 * m); g.fillRect(W - m, m, m, W - 2 * m);
+        }
+        const glow = NX.fx.on ? 10 : 0;
+        g.shadowBlur = glow;
+
+        g.fillStyle = '#ff2e88'; g.shadowColor = '#ff2e88';
+        bars.forEach(b => { for (let i = 0; i < BL; i++) rect((b.x + i) % COLS, b.y, 2); });
+
+        if (enemy) {
+          g.fillStyle = '#ff6a4d'; g.shadowColor = '#ff6a4d';
+          enemy.forEach((s, i) => { g.globalAlpha = i === 0 ? 1 : 0.75; rect(s.x, s.y, i === 0 ? 1 : 2); });
+          g.globalAlpha = 1;
+        }
+
+        if (food) {
+          const k = 3 + Math.sin(now / 160) * 1.5;
+          g.fillStyle = '#2ee6ff'; g.shadowColor = '#2ee6ff';
+          rect(food.x, food.y, k + 1);
+        }
+        if (shard) {
+          const cx = (shard.x + 0.5) * cell, cy = (shard.y + 0.5) * cell;
+          g.fillStyle = '#ffb53d'; g.shadowColor = '#ffb53d';
+          g.beginPath(); g.arc(cx, cy, cell * 0.32, 0, 6.283); g.fill();
+          g.strokeStyle = '#ffb53d'; g.lineWidth = 2;
+          g.beginPath(); g.arc(cx, cy, cell * 0.5, -1.57, -1.57 + 6.283 * (shard.ttl / 48)); g.stroke();
+        }
+
+        g.shadowColor = '#7dff6b';
+        if (phaseMs > 0) g.globalAlpha = 0.5;
+        for (let i = snake.length - 1; i >= 0; i--) {
+          g.fillStyle = i === 0 ? '#eaffd8' : (i % 2 ? '#7dff6b' : '#5fe65a');
+          rect(snake[i].x, snake[i].y, i === 0 ? 1 : 2);
+        }
+        g.globalAlpha = 1;
+
+        g.shadowBlur = 0;
+        if (!started && !over) {
+          g.fillStyle = 'rgba(8,6,18,.6)'; g.fillRect(0, W / 2 - cell * 1.4, W, cell * 2.8);
+          g.fillStyle = '#ece9fb'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '700 ' + Math.round(cell * 0.75) + 'px "Chakra Petch",sans-serif';
+          g.fillText('BALAYE POUR COMMENCER', W / 2, W / 2);
+        }
+      }
+
+      /* ----- boucle à pas fixe ----- */
+      let acc = 0, last = performance.now(), raf = 0;
+      function frame(t) {
+        raf = requestAnimationFrame(frame);
+        const dt = Math.min(100, t - last); last = t;
+        if (started && !over && !ctx.paused && !ctx.ended) {
+          if (phaseMs > 0) phaseMs -= dt;
+          acc += dt;
+          let sp = interval();
+          while (acc >= sp && !over) { acc -= sp; step(); sp = interval(); }
+        }
+        draw();
+      }
+      raf = requestAnimationFrame(frame);
+
+      /* ----- contrôles ----- */
+      function setDir(d) {
+        if (over || ctx.paused || ctx.ended) return;
+        const lastD = q.length ? q[q.length - 1] : dir;
+        if (d.x === -lastD.x && d.y === -lastD.y) return;
+        if (d.x === lastD.x && d.y === lastD.y) { started = true; return; }
+        if (q.length < 2) q.push(d);
+        started = true;
+      }
+      const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+      function onKey(e) {
+        const k = KEYS[e.key];
+        if (k) { e.preventDefault(); setDir({ x: k[0], y: k[1] }); }
+      }
+      window.addEventListener('keydown', onKey);
+      let tx = 0, ty = 0;
+      function ts(e) { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; }
+      function tm(e) {
+        if (e.cancelable) e.preventDefault();
+        const t = e.touches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+        if (Math.abs(dx) > Math.abs(dy)) setDir({ x: Math.sign(dx), y: 0 });
+        else setDir({ x: 0, y: Math.sign(dy) });
+        tx = t.clientX; ty = t.clientY;
+      }
+      stage.addEventListener('touchstart', ts, { passive: true });
+      stage.addEventListener('touchmove', tm, { passive: false });
+
+      food = PH ? spawn() : spawn();
+      goalUpdate();
+      if (PH) ctx.phase(PH[0].t);
+
+      return {
+        power(id) {
+          if (id !== 'PHASE' || phaseMs > 0) return;
+          if (!ctx.spend('PHASE')) return;
+          phaseMs = 3000;
+        },
+        destroy() {
+          cancelAnimationFrame(raf);
+          window.removeEventListener('keydown', onKey);
+          window.removeEventListener('resize', fit);
+        }
+      };
+    }
+  };
+})();
