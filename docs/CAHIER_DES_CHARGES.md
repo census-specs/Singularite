@@ -57,3 +57,56 @@ Menu Arcade
 - Ajouter d'autres jeux au fur et à mesure de leur développement.
 - Possibilité d'ajouter des variantes de difficulté (facile/normal/difficile).
 - Intégration avec le système de succès global.
+
+---
+
+## 8. Mise en fonctionnement du mode Arcade — 6 décembre 2026
+
+### Objectif retenu
+Le mode Arcade reste volontairement simple : afficher les jeux disponibles, lancer directement le jeu choisi, puis proposer de rejouer ou de sélectionner un autre jeu.
+
+Jeux disponibles :
+- Snake — version d'origine conservée volontairement.
+- 2048 — puzzle de reconstruction de fragments mémoire.
+- Morpion — affrontement contre la Sentinelle.
+
+### Corrections d'intégration
+Fichiers modifiés :
+- `js/core/arcade.js`
+- `js/core/engine.js`
+- `data/story.js`
+- `docs/CAHIER_DES_CHARGES.md`
+
+Le menu Arcade est maintenant monté dans `#screen`, le conteneur réellement utilisé par l'application. L'API publique `NX.arcade.menu()` est exposée et reste compatible avec l'appel du menu principal.
+
+Le lancement des mini-jeux passe par `NX.engine.runGame()` avec une liste de pouvoirs vide en Arcade, sans modifier les définitions des jeux. Le moteur accepte désormais l'absence de cette option, transmet le score aux callbacks de fin et permet au bouton de sortie de revenir au menu Arcade.
+
+### Résultats et records
+Après une partie, l'écran Arcade présente le score, le record, puis les actions « Rejouer » et « Choisir un autre jeu ».
+
+Les records sont conservés dans la sauvegarde existante `singularite.v1`, sous `arc`. Cela évite d'écraser la progression narrative et les réglages.
+
+Le score Arcade est calculé à partir des gains signalés par les jeux au moteur. Il s'agit d'un score commun de session ; les mini-jeux ne sont pas réécrits pour cette intégration.
+
+### Cohérence narrative de 2048
+Le 2048 est présenté comme un protocole de compression mémoire : les tuiles sont des fragments de données dispersés par OMNIA, et leurs fusions reconstruisent progressivement la mémoire de ZÉRO. Les anomalies sont reliées aux défenses du Réseau.
+
+### Éléments préservés
+- Aucun changement dans `js/games/snake.js`.
+- Aucun changement dans les fichiers de Morpion ou de 2048.
+- Les variantes narratives, les pouvoirs et les règles propres aux mini-jeux restent gérés par le moteur et les fichiers de jeu.
+- Le menu Arcade ne lance pas de partie narrative et ne modifie pas la progression de l'histoire.
+
+### Validation à effectuer dans le navigateur
+- [ ] Ouvrir le menu Arcade depuis l'écran titre.
+- [ ] Vérifier l'affichage des trois jeux.
+- [ ] Lancer Snake, 2048 et Morpion.
+- [ ] Vérifier le bouton pause puis « Quitter vers le menu ».
+- [ ] Vérifier le retour au menu Arcade après victoire ou défaite.
+- [ ] Vérifier « Rejouer » et « Choisir un autre jeu ».
+- [ ] Vérifier la conservation des records après rechargement.
+- [ ] Vérifier que la progression narrative et les réglages restent intacts.
+- [ ] Vérifier les contrôles tactiles sur Android et les contrôles clavier sur ordinateur.
+
+Les vérifications de code ne remplacent pas un essai réel sur navigateur et téléphone. Tout test non exécuté reste à cocher.
+
