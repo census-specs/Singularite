@@ -122,6 +122,7 @@
         over = true;
         const p = at(snake[0]);
         fx.burst(p[0], p[1], '#ff2e88', 26);
+        impactAt(snake[0], '#ff2e88', 2.2); pixelBurst(snake[0], '#ff8ab8', 54, 150);
         fx.impact(3); ring(snake[0], '#ff2e88');
         au.play('lose');
         ctx.lose(msg);
@@ -131,6 +132,7 @@
         over = true;
         const p = at(snake[0]);
         fx.burst(p[0], p[1], '#7dff6b', 30);
+        impactAt(snake[0], '#7dff6b', 2.1); pixelBurst(snake[0], '#caffbd', 50, 130);
         fx.shake(8, 350);
         ctx.win();
       }
@@ -554,14 +556,32 @@
 
       return {
         power(id) {
-          if (id !== 'PHASE' || phaseMs > 0) return;
-          if (!ctx.spend('PHASE')) return;
-          phaseMs = 3000; ring(snake[0], '#2ee6ff');
+          if (id === 'PHASE') {
+            if (phaseMs > 0 || !ctx.spend('PHASE')) return;
+            phaseMs = 3000; ring(snake[0], '#bd72ff');
+            impactAt(snake[0], '#bd72ff', 1.5); pixelBurst(snake[0], '#d9a5ff', 32, 110);
+            fx.impact(1); ctx.phase('PHASE · DÉMATÉRIALISATION');
+            return;
+          }
+          if (id === 'PURGE') {
+            if (!wallBlocks.length) { ctx.toast('AUCUN BLOC À PURGER'); return; }
+            if (!ctx.spend('PURGE')) return;
+            let nearest = 0, best = Infinity;
+            wallBlocks.forEach((b, i) => {
+              const d = Math.abs(b.x - snake[0].x) + Math.abs(b.y - snake[0].y);
+              if (d < best) { best = d; nearest = i; }
+            });
+            const removed = wallBlocks.splice(nearest, 1)[0];
+            impactAt(removed, '#ffe36b', 1.8); pixelBurst(removed, '#ffe36b', 30, 100);
+            fx.impact(2); au.play('merge'); ctx.phase('PURGE · BLOC DE DONNÉES DÉTRUIT');
+          }
         },
         destroy() {
           cancelAnimationFrame(raf);
           window.removeEventListener('keydown', onKey);
           window.removeEventListener('resize', fit);
+          stage.removeEventListener('touchstart', ts);
+          stage.removeEventListener('touchmove', tm);
         }
       };
     }
