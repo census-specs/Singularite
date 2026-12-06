@@ -37,6 +37,8 @@
       let snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
       let dir = { x: 1, y: 0 }, q = [], started = false, over = false;
       let food = null, eaten = 0, tick = 0, phaseMs = 0;
+      const rings = [], trail = [];   // effets : ondes de choc et traînée fantôme
+      const ring = (p, c) => { if (fx.on) rings.push({ x: p.x, y: p.y, t: performance.now(), c }); if (rings.length > 6) rings.shift(); };
 
       const bars = v.bars ? [{ y: 3, x: 2, dx: 1 }, { y: 5, x: 10, dx: -1 }, { y: 12, x: 6, dx: 1 }] : [];
       const BL = 3;
@@ -71,6 +73,7 @@
       function goalUpdate() {
         const mult = '×' + (V0 / interval()).toFixed(1);
         if (PH) ctx.goal(done + (ph < 2 ? eaten : got), BOSS_TOTAL, 'GARDIEN ' + (ph + 1) + '/3 · ' + mult);
+        else if (v.endless) ctx.goal(eaten % 10, 10, eaten + ' paquets · ' + mult);
         else ctx.goal(eaten, v.goal, eaten + ' / ' + v.goal + ' paquets · ' + mult);
       }
 
@@ -84,7 +87,7 @@
         over = true;
         const p = at(snake[0]);
         fx.burst(p[0], p[1], '#ff2e88', 26);
-        fx.shake(14, 500); fx.glitch(400); fx.flash('#ff2e88'); fx.vibrate([90, 40, 140]);
+        fx.impact(3); ring(snake[0], '#ff2e88');
         au.play('lose');
         ctx.lose(msg);
       }
@@ -100,7 +103,7 @@
       function nextPhase() {
         done += PH[ph].n; ph++; eaten = 0; pt = 0;
         ctx.phase(PH[ph].t);
-        fx.shake(9, 450); fx.glitch(320); fx.vibrate([40, 30, 40]); au.play('boss');
+        fx.impact(2); au.play('boss');
         if (ph === 1) { enemy = null; margin = 0; food = spawn(); }
         if (ph === 2) { margin = 0; food = null; shardWait = 6; }
       }
@@ -138,6 +141,7 @@
           if (on(enemy, hx, hy)) return die('Le Gardien t’a capturé.');
           if (zone(hx, hy)) return die('Les murs se sont refermés sur toi.');
         }
+        if (ghost) { trail.push({ x: hx, y: hy, t: performance.now() }); if (trail.length > 14) trail.shift(); }
         snake.unshift({ x: hx, y: hy });
         if (!eat) snake.pop();
         au.play('move');
@@ -145,7 +149,7 @@
         if (eat) {
           eaten++; progress++; ctx.gain(12);
           const p = at(snake[0]);
-          fx.burst(p[0], p[1], '#2ee6ff', 12); fx.vibrate(12); au.play('eat');
+          fx.burst(p[0], p[1], '#2ee6ff', 12); fx.vibrate(12); au.play('eat'); ring(snake[0], '#2ee6ff');
           food = null;
           goalUpdate();
           if (PH) {
@@ -158,7 +162,7 @@
         if (shard && shard.x === hx && shard.y === hy) {
           got++; progress++; ctx.gain(25);
           const p = at(snake[0]);
-          fx.burst(p[0], p[1], '#ffb53d', 24); fx.shake(6, 250); fx.vibrate([20, 20, 40]); au.play('merge');
+          fx.burst(p[0], p[1], '#ffb53d', 24); fx.impact(2); au.play('merge'); ring(snake[0], '#ffb53d');
           shard = null; shardWait = 8;
           goalUpdate();
           if (got >= PH[2].n) return victory();
@@ -200,7 +204,7 @@
         const W = cell * COLS, now = performance.now();
         g.shadowBlur = 0;
         g.fillStyle = '#0a0816'; g.fillRect(0, 0, W, W);
-        g.strokeStyle = 'rgba(120,100,255,.10)'; g.lineWidth = 1; g.beginPath();
+        g.strokeStyle = 'rgba(120,100,255,' + (0.10 + (fx.pulse || 0) * 0.3).toFixed(2) + ')'; g.lineWidth = 1; g.beginPath();
         for (let i = 0; i <= COLS; i++) {
           g.moveTo(i * cell + 0.5, 0); g.lineTo(i * cell + 0.5, W);
           g.moveTo(0, i * cell + 0.5); g.lineTo(W, i * cell + 0.5);
@@ -212,7 +216,23 @@
           g.fillRect(0, 0, W, m); g.fillRect(0, W - m, W, m);
           g.fillRect(0, m, m, W - 2 * m); g.fillRect(W - m, m, m, W - 2 * m);
         }
-        const glow = NX.fx.on ? 10 : 0;
+        const glow = NX.fx.on && !fx.lite() ? 10 : 0;
+        if (trail.length) {
+          g.shadowBlur = 0;
+          for (let i = trail.length - 1; i >= 0; i--) {
+            const a = 1 - (now - trail[i].t) / 700;
+            if (a <= 0) { trail.splice(i, 1); continue; }
+            g.globalAlpha = a * 0.45; g.fillStyle = '#7dff6b'; rect(trail[i].x, trail[i].y, 3);
+          }
+          g.globalAlpha = 1;
+        }
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const k = (now - rings[i].t) / 500;
+          if (k >= 1) { rings.splice(i, 1); continue; }
+          g.globalAlpha = 1 - k; g.strokeStyle = rings[i].c; g.lineWidth = 2;
+          g.beginPath(); g.arc((rings[i].x + 0.5) * cell, (rings[i].y + 0.5) * cell, cell * (0.5 + k * 3), 0, 6.283); g.stroke();
+        }
+        g.globalAlpha = 1;
         g.shadowBlur = glow;
 
         g.fillStyle = '#ff2e88'; g.shadowColor = '#ff2e88';
@@ -259,7 +279,7 @@
       function frame(t) {
         raf = requestAnimationFrame(frame);
         const dt = Math.min(100, t - last); last = t;
-        if (started && !over && !ctx.paused && !ctx.ended) {
+        if (started && !over && !ctx.paused && !ctx.ended && !fx.frozen()) {
           if (phaseMs > 0) phaseMs -= dt;
           acc += dt;
           let sp = interval();
@@ -305,7 +325,7 @@
         power(id) {
           if (id !== 'PHASE' || phaseMs > 0) return;
           if (!ctx.spend('PHASE')) return;
-          phaseMs = 3000;
+          phaseMs = 3000; ring(snake[0], '#2ee6ff');
         },
         destroy() {
           cancelAnimationFrame(raf);
