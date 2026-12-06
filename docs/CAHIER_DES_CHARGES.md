@@ -110,3 +110,12 @@ Le 2048 est présenté comme un protocole de compression mémoire : les tuiles s
 
 Les vérifications de code ne remplacent pas un essai réel sur navigateur et téléphone. Tout test non exécuté reste à cocher.
 
+
+
+## Correctif de démarrage — décembre 2026
+
+- **Fichier corrigé :** `data/story.js`.
+- **Problème :** plusieurs apostrophes ASCII étaient placées à l'intérieur de chaînes JavaScript délimitées par des apostrophes simples. Le navigateur interrompait l'exécution du fichier avec une erreur de syntaxe ; les scripts suivants, dont `js/main.js`, ne pouvaient donc pas lancer l'écran titre.
+- **Correction :** remplacement ciblé des apostrophes internes par des apostrophes typographiques ou utilisation de guillemets doubles, sans modifier le contenu narratif.
+- **Vérification :** compilation syntaxique de `data/story.js` réussie après correction. Les autres fichiers JavaScript du point d'entrée ont également passé le contrôle syntaxique.
+- **À tester après déploiement :** ouverture de l'écran titre, accès au mode Arcade, lancement de Snake, 2048 et Morpion, puis retour au menu.
