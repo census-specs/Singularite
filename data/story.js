@@ -22,7 +22,9 @@
         'Glisse ton doigt sur l’écran pour diriger le serpent : haut, bas, gauche ou droite.',
         'Avale les <b>paquets bleus</b> pour grandir. La barre en haut montre ta progression.',
         'Si tu touches un mur ou ta propre queue, la connexion saute et tu recommences.',
-        'Le serpent accélère à chaque paquet. Au début c’est tranquille, la fin est rapide.'
+        'Le serpent accélère à chaque paquet. Au début c’est tranquille, la fin est rapide.',
+        'Des caches dorés apparaissent parfois : leur valeur diminue pendant qu’ils restent sur l’arène. Attrape-les vite pour gagner plus d’énergie.',
+        'Des blocs rouges peuvent matérialiser des murs solides. Le pouvoir PURGE, une fois débloqué, détruit le bloc le plus proche.'
       ]
     },
     morpion: {
