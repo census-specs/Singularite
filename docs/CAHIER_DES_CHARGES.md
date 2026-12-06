@@ -170,6 +170,18 @@ Si un test réel dans un navigateur ou sur téléphone n'est pas disponible, le 
 - Aucun test de gameplay exécuté à cette étape.
 - Prochaine intervention prévue : lot 1, refonte du rendu du Snake en faisceau laser, en préservant strictement sa logique.
 
+
+### 6 décembre 2026 — Lot 1, première passe du rendu laser Snake
+- Fichier modifié : js/games/snake.js.
+- Remplacement du rendu du serpent en rectangles par un faisceau continu construit avec des courbes quadratiques, un halo et un noyau lumineux.
+- Ajout d'une tête énergétique distincte avec capteurs orientés selon la direction.
+- Palette visuelle adaptée à l'état PHASE et à la vitesse ; la logique de déplacement et les positions de grille restent inchangées.
+- Nourriture et fragment du boss rendus comme des objets lumineux ; barrières et ennemi disposent d'un rendu plus cohérent avec la direction laser.
+- Préservés dans cette intervention : grille 16 × 16, déplacements, collisions, croissance, vitesse, score, objectifs, PHASE, variantes, trois phases du boss, contrôles clavier/tactiles et API du moteur.
+- Vérification effectuée : relecture de la fonction de rendu et contrôle des points d'insertion dans le fichier source avant mise à jour.
+- Tests non exécutés : pas de lancement navigateur/Android ni de test automatisé dans cette session. Le rendu et les performances restent à valider en jeu, notamment sur téléphone.
+- Statut du lot 1 : première passe de code réalisée ; validation visuelle et fonctionnelle encore nécessaire.
+
 ## 8. Registre de validation
 
 | Domaine | État initial | Validation attendue |
