@@ -40,7 +40,6 @@
       const rings = [], trail = [], pixels = [], impacts = [];
       let previousSnake = snake.map(p => ({ x: p.x, y: p.y }));
       let core = null, wallBlocks = [], foodsSinceCore = 0, malusClock = 0;
-      const ring
       const ring = (p, c) => { if (fx.on) rings.push({ x: p.x, y: p.y, t: performance.now(), c }); if (rings.length > 6) rings.shift(); };
 
       const bars = v.bars ? [{ y: 3, x: 2, dx: 1 }, { y: 5, x: 10, dx: -1 }, { y: 12, x: 6, dx: 1 }] : [];
