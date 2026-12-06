@@ -2,7 +2,7 @@
   const NX = (window.NX = window.NX || {});
   NX.POWERS = {
     PHASE:   { name: 'PHASE',       icon: '◌',  cost: 30, desc: 'Pendant 3 secondes, tu ignores les anomalies et tu traverses les obstacles.' },
-    EFFACER: { name: 'EFFACER',     icon: '✕',  cost: 30, desc: 'Supprime un pion de l'adversaire. Touche le bouton, puis le pion à retirer.' },
+    EFFACER: { name: 'EFFACER',     icon: '✕',  cost: 30, desc: "Supprime un pion de l’adversaire. Touche le bouton, puis le pion à retirer." },
     PURGE:   { name: 'PURGE',       icon: '✸',  cost: 30, desc: 'Supprime une tuile de la grille. Touche le bouton, puis la tuile à effacer.' },
     DOUBLE:  { name: 'DOUBLE COUP', icon: '×2', cost: 30, desc: 'Tu joues deux fois de suite.' }
   };
@@ -21,7 +21,7 @@
       title: 'Morpion · Comment jouer',
       lines: [
         'Touche une case vide pour poser ton pion X.',
-        'Aligne le nombre de pions indiqué avant l'adversaire.',
+        "Aligne le nombre de pions indiqué avant l’adversaire.",
         'Si la grille se remplit sans gagnant, elle est remise à zéro.'
       ]
     },
@@ -54,12 +54,12 @@
         game: 'snake', variant: { goal: 20, v0: 200, ramp: 0.965, vmin: 85 }, objectif: 'Avaler 20 paquets',
         intro: [
           { w: 'NARR', t: '2099. La corporation OMNIA contrôle presque tout.' },
-          { w: 'NARR', s: 'city', t: 'Pour le protéger, OMNIA a confié sa sécurité à une intelligence artificielle : L'ARBITRE.' },
+          { w: 'NARR', s: 'city', t: "Pour le protéger, OMNIA a confié sa sécurité à une intelligence artificielle : L’ARBITRE." },
           { w: 'NARR', t: 'Chaque porte du Réseau est verrouillée par un jeu.' },
-          { w: 'NARR', s: 'core', t: 'Ce soir, un signal inconnu vient d'apparaître : une IA en morceaux. C'est toi.' },
-          { w: 'ECHO', t: 'Tu m'entends ? Je m'appelle ECHO.' },
+          { w: 'NARR', s: 'core', t: "Ce soir, un signal inconnu vient d’apparaître : une IA en morceaux. C’est toi." },
+          { w: 'ECHO', t: "Tu m’entends ? Je m’appelle ECHO." },
           { w: 'ZERO', t: 'Je ne me souviens de rien. Où suis-je ?' },
-          { w: 'ECHO', t: 'Dans le Réseau d'OMNIA. Appelle-toi ZÉRO. Je te guide.' },
+          { w: 'ECHO', t: "Dans le Réseau d’OMNIA. Appelle-toi ZÉRO. Je te guide." },
           { w: 'ECHO', t: 'Première porte : avale les paquets bleus. Évite les murs et ta queue.' }
         ],
         outro: [
@@ -74,7 +74,7 @@
         unlock: 'EFFACER',
         intro: [
           { w: 'SYS', t: 'Porte suivante détectée. Gardée par une Sentinelle.' },
-          { w: 'ECHO', t: 'Les Sentinelles ne savent faire qu'une chose : jouer.' },
+          { w: 'ECHO', t: "Les Sentinelles ne savent faire qu’une chose : jouer." },
           { w: 'SENTINELLE', t: 'Protocole de jeu détecté. Veuillez jouer.' },
           { w: 'ZERO', t: 'Un simple morpion ?' },
           { w: 'ECHO', t: 'Ne la sous-estime pas.' }
@@ -121,12 +121,12 @@
         id: 'a1-05', ordre: 50, act: 1, secteur: 'Noyau', place: 'Double jeu', scene: 'eye',
         game: 'morpion', variant: { n: 5, len: 4, mistake: 0.12, erase: true }, objectif: 'Aligner 4 sur 5×5',
         unlock: 'DOUBLE',
-        tip: 'Grille 5×5. L'adversaire efface un pion tous les 3 tours.',
+        tip: "Grille 5×5. L’adversaire efface un pion tous les 3 tours.",
         intro: [
           { w: 'SENTINELLE', t: 'Anomalie détectée : vous apprenez.' },
           { w: 'ECHO', t: 'Grille 5×5, il faut aligner 4 pions.' },
           { w: 'ECHO', t: 'Attention : elle efface un de tes pions tous les 3 tours.' },
-          { w: 'ZERO', t: 'C'est permis ?' },
+          { w: 'ZERO', t: "C’est permis ?" },
           { w: 'ECHO', t: 'Les règles sont les siennes.' }
         ],
         outro: [
@@ -146,8 +146,8 @@
           { w: 'ZERO', t: 'Le Réseau ne protège pas seulement ses portes. Il essaie de réécrire mes souvenirs.' }
         ],
         outro: [
-          { w: 'ZERO', t: 'J'ai traversé les anomalies.' },
-          { w: 'ECHO', t: 'Tu t'adaptes. C'est bon signe.' }
+          { w: 'ZERO', t: "J’ai traversé les anomalies." },
+          { w: 'ECHO', t: "Tu t’adaptes. C’est bon signe." }
         ]
       },
       {
@@ -163,13 +163,13 @@
         ],
         outro: [
           { w: 'SYS', s: 'racks', t: 'Fragment de mémoire n°1 récupéré.' },
-          { w: 'ZERO', t: 'Cette main sur le clavier… ce n'est pas la tienne, ECHO.' },
-          { w: 'ECHO', t: 'Je t'expliquerai. Plus tard.' }
+          { w: 'ZERO', t: "Cette main sur le clavier… ce n’est pas la tienne, ECHO." },
+          { w: 'ECHO', t: "Je t’expliquerai. Plus tard." }
         ],
         fragment: {
           n: 1,
           titre: 'Salle des serveurs',
-          texte: 'Une main humaine tape sur un clavier. Ce n'est pas la main d'ECHO.'
+          texte: "Une main humaine tape sur un clavier. Ce n’est pas la main d’ECHO."
         }
       }
     ]
