@@ -8,7 +8,7 @@
   const rnd = n => Math.floor(Math.random() * n);
 
   NX.games.snake = {
-    powers: ['PHASE'],
+    powers: ['PHASE', 'PURGE'],
 
     start(ctx, stage) {
       const v = ctx.variant, fx = NX.fx, au = NX.audio;
@@ -37,7 +37,10 @@
       let snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
       let dir = { x: 1, y: 0 }, q = [], started = false, over = false;
       let food = null, eaten = 0, tick = 0, phaseMs = 0;
-      const rings = [], trail = [];   // effets : ondes de choc et traînée fantôme
+      const rings = [], trail = [], pixels = [], impacts = [];
+      let previousSnake = snake.map(p => ({ x: p.x, y: p.y }));
+      let core = null, wallBlocks = [], foodsSinceCore = 0, malusClock = 0;
+      const ring
       const ring = (p, c) => { if (fx.on) rings.push({ x: p.x, y: p.y, t: performance.now(), c }); if (rings.length > 6) rings.shift(); };
 
       const bars = v.bars ? [{ y: 3, x: 2, dx: 1 }, { y: 5, x: 10, dx: -1 }, { y: 12, x: 6, dx: 1 }] : [];
@@ -60,7 +63,7 @@
       const on = (arr, x, y) => arr && arr.some(s => s.x === x && s.y === y);
       function free(x, y) {
         return !on(snake, x, y) && !on(enemy, x, y) && !isBar(x, y) && !zone(x, y) &&
-          !(food && food.x === x && food.y === y) && !(shard && shard.x === x && shard.y === y);
+          !(food && food.x === x && food.y === y) && !(shard && shard.x === x && shard.y === y) && !(core && core.x === x && core.y === y) && !on(wallBlocks, x, y);
       }
       function spawn() {
         for (let i = 0; i < 300; i++) {
@@ -68,6 +71,38 @@
           if (free(x, y)) return { x, y };
         }
         return null;
+      }
+
+      function pixelBurst(p, color, count, force) {
+        if (!fx.on) return;
+        const n = fx.lite() ? Math.ceil(count / 2) : count;
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * 6.283, speed = (force || 25) + Math.random() * (force || 25);
+          pixels.push({ x: (p.x + 0.5) * cell, y: (p.y + 0.5) * cell, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 260 + Math.random() * 520, age: 0, size: 1.5 + Math.random() * Math.max(2, cell * 0.2), color: color || '#2ee6ff' });
+        }
+        if (pixels.length > 130) pixels.splice(0, pixels.length - 130);
+      }
+      function impactAt(p, color, scale) {
+        impacts.push({ x: (p.x + 0.5) * cell, y: (p.y + 0.5) * cell, t: performance.now(), color, scale: scale || 1 });
+        if (impacts.length > 8) impacts.shift();
+        pixelBurst(p, color, 18, 65);
+      }
+      function spawnCore() {
+        const p = spawn();
+        if (p) core = { x: p.x, y: p.y, ttl: 95, max: 95, value: 60 };
+      }
+      function spawnWall() {
+        const p = spawn();
+        if (!p) return;
+        const horizontal = Math.random() > 0.5, length = 2 + rnd(3), cluster = [];
+        for (let i = 0; i < length; i++) {
+          const x = p.x + (horizontal ? i : 0), y = p.y + (horizontal ? 0 : i);
+          if (x < 1 || y < 1 || x >= COLS - 1 || y >= ROWS - 1) continue;
+          if (free(x, y) && Math.abs(x - snake[0].x) + Math.abs(y - snake[0].y) > 4) cluster.push({ x, y });
+        }
+        wallBlocks.push(...cluster);
+        if (wallBlocks.length > 18) wallBlocks.splice(0, wallBlocks.length - 18);
+        if (cluster.length) { ctx.phase('ANOMALIE · BLOC DE DONNÉES MATÉRIALISÉ'); au.play('deny'); pixelBurst(cluster[0], '#ff3f8e', 20, 45); }
       }
 
       function goalUpdate() {
@@ -137,11 +172,14 @@
         const body = eat ? snake : snake.slice(0, -1);
         if (!ghost) {
           if (on(body, hx, hy)) return die('Tu t’es mordu la queue.');
+          if (on(wallBlocks, hx, hy)) return die('Un bloc de données solide bloque ton passage.');
           if (isBar(hx, hy)) return die('Une barrière mobile t’a coupé.');
           if (on(enemy, hx, hy)) return die('Le Gardien t’a capturé.');
           if (zone(hx, hy)) return die('Les murs se sont refermés sur toi.');
         }
+        previousSnake = snake.map(p => ({ x: p.x, y: p.y }));
         if (ghost) { trail.push({ x: hx, y: hy, t: performance.now() }); if (trail.length > 14) trail.shift(); }
+        if (tick % 2 === 0) pixelBurst(snake[snake.length - 1], phaseMs > 0 ? '#bd72ff' : '#2ee6ff', 3, 18);
         snake.unshift({ x: hx, y: hy });
         if (!eat) snake.pop();
         au.play('move');
@@ -150,6 +188,10 @@
           eaten++; progress++; ctx.gain(12);
           const p = at(snake[0]);
           fx.burst(p[0], p[1], '#2ee6ff', 12); fx.vibrate(12); au.play('eat'); ring(snake[0], '#2ee6ff');
+          impactAt(snake[0], '#2ee6ff', 0.9); pixelBurst(snake[0], '#a8fbff', 26, 95);
+          foodsSinceCore++; malusClock++;
+          if (!PH && foodsSinceCore >= 6 && !core) { foodsSinceCore = 0; spawnCore(); }
+          if (!PH && malusClock >= 5) { malusClock = 0; if (wallBlocks.length < 12) spawnWall(); }
           food = null;
           goalUpdate();
           if (PH) {
@@ -157,6 +199,14 @@
             else if (ph < 2) food = spawn();
           } else if (eaten >= v.goal) { return victory(); }
           else food = spawn();
+        }
+
+        if (core && core.x === hx && core.y === hy) {
+          const bonus = Math.max(10, Math.round(core.value * core.ttl / core.max));
+          ctx.gain(bonus); progress++;
+          impactAt(snake[0], '#ffe36b', 1.8); pixelBurst(snake[0], '#fff2a6', 38, 125);
+          fx.impact(2); au.play('merge'); ctx.phase('CACHE RÉCUPÉRÉ · +' + bonus + ' POINTS');
+          core = null;
         }
 
         if (shard && shard.x === hx && shard.y === hy) {
@@ -173,6 +223,7 @@
           if (!ghost && enemy[0].x === snake[0].x && enemy[0].y === snake[0].y) return die('Le Gardien t’a capturé.');
         }
 
+        if (core) { core.ttl--; if (core.ttl <= 0) { impactAt(core, '#ff5c8a', 1); core = null; } }
         if (PH && ph === 1 && pt % 26 === 0 && margin < 3) {
           margin++;
           fx.shake(5, 250); au.play('deny');
