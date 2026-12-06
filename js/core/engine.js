@@ -202,11 +202,14 @@
      o = { label (texte ou fonction), pw (pouvoirs possibles), energy0, track, onWin(), onLose(msg), onGain(v) }.
      Utilisé par l'histoire (play) et par le mode arcade. */
   function runGame(st, o) {
+    o = o || {};
+    const onQuit = o.onQuit;
     cleanup();
     const def = NX.games[st.game];
     if (!def) { title(); return; }
     NX.music.play(o.track || trackFor(st));
-    const pw = o.pw.filter(id => def.powers.includes(id));
+    const pw = (Array.isArray(o.pw) ? o.pw : []).filter(id => def.powers.includes(id));
+    let score = 0;
     const labelTxt = () => typeof o.label === 'function' ? o.label() : (o.label || '');
     const n = show(el(
       '<section class="scr play">' +
@@ -236,8 +239,10 @@
       get ended() { return ended; },
       get energy() { return energy; },
       gain(v) {
-        energy = Math.min(100, energy + v); upd();
-        if (o.onGain) { o.onGain(v); $('.hud-t span', n).textContent = labelTxt(); }
+        const amount = Number(v) || 0;
+        score += Math.max(0, amount);
+        energy = Math.min(100, energy + amount); upd();
+        if (o.onGain) { o.onGain(amount); $('.hud-t span', n).textContent = labelTxt(); }
       },
       canAfford(id) { return energy >= NX.POWERS[id].cost; },
       spend(id) {
@@ -297,7 +302,9 @@
       setTimeout(() => {
         if (!cur || cur.node !== n) return;
         cleanup();
-        if (ok) o.onWin(); else o.onLose(msg);
+        NX.engine.lastScore = score;
+        if (ok) { if (o.onWin) o.onWin(score); }
+        else if (o.onLose) o.onLose(msg, score);
       }, ok ? 900 : 800);
     }
 
@@ -310,7 +317,11 @@
         if (!a) return;
         NX.audio.play('click');
         if (a.dataset.a === 'resume') { ctx.paused = false; o.remove(); }
-        else { title(); }
+        else {
+          cleanup();
+          if (typeof onQuit === 'function') onQuit();
+          else title();
+        }
       });
       n.appendChild(o);
     }
