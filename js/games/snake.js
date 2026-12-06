@@ -274,7 +274,15 @@
         const base = phase ? '#bd72ff' : fast ? '#72cfff' : '#2ee6ff';
         const core = phase ? '#f2d8ff' : '#eaffff';
         const pulse = 0.5 + 0.5 * Math.sin(now / (fast ? 48 : 105));
-        const points = snake.slice().reverse();
+        const blend = Math.min(1, Math.max(0, acc / interval()));
+        const smooth = snake.map((p, i) => {
+          const old = previousSnake[i] || previousSnake[previousSnake.length - 1] || p;
+          let dx = p.x - old.x, dy = p.y - old.y;
+          if (Math.abs(dx) > COLS / 2) dx -= Math.sign(dx) * COLS;
+          if (Math.abs(dy) > ROWS / 2) dy -= Math.sign(dy) * ROWS;
+          return { x: old.x + dx * blend, y: old.y + dy * blend };
+        });
+        const points = smooth.slice().reverse();
 
         g.save();
         g.lineCap = 'round';
@@ -335,10 +343,25 @@
       }
 
       function draw() {
-        const W = cell * COLS, now = performance.now();
+        const W = cell * COLS, now = performance.now(), dt = Math.min(50, now - (draw.last || now)); draw.last = now;
         g.shadowBlur = 0;
         g.globalAlpha = 1;
-        g.fillStyle = '#080716'; g.fillRect(0, 0, W, W);
+        g.fillStyle = '#070916'; g.fillRect(0, 0, W, W);
+        /* Arène serveur : racks, voyants et balayage de diagnostic. */
+        g.save();
+        const rackW = cell * 2.2;
+        for (let x = 0; x < W; x += rackW) {
+          g.fillStyle = 'rgba(34,52,91,.12)'; g.fillRect(x + 2, 2, rackW - 4, W - 4);
+          for (let y = 0; y < W; y += cell * 2) {
+            g.fillStyle = 'rgba(58,105,150,.16)'; g.fillRect(x + 5, y + 5, rackW - 10, 2);
+            const blink = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(now / 260 + x * 0.03 + y));
+            g.fillStyle = 'rgba(46,230,255,' + blink.toFixed(2) + ')'; g.fillRect(x + 7, y + 10, 2, 2);
+            g.fillStyle = 'rgba(255,46,136,' + (blink * 0.55).toFixed(2) + ')'; g.fillRect(x + 12, y + 10, 2, 2);
+          }
+        }
+        const scanY = (now * 0.035) % W;
+        g.fillStyle = 'rgba(46,230,255,.055)'; g.fillRect(0, scanY, W, Math.max(2, cell * 0.18));
+        g.restore();
         const pulse = fx.pulse || 0;
         g.strokeStyle = 'rgba(120,100,255,' + (0.09 + pulse * 0.24).toFixed(2) + ')';
         g.lineWidth = 1; g.beginPath();
@@ -358,6 +381,27 @@
         }
 
         const glow = NX.fx.on && !fx.lite();
+        if (pixels.length) {
+          g.save();
+          for (let i = pixels.length - 1; i >= 0; i--) {
+            const p = pixels[i]; p.age += dt;
+            const k = Math.max(0, 1 - p.age / p.life);
+            p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
+            p.vx *= 0.985; p.vy *= 0.985;
+            if (k <= 0) { pixels.splice(i, 1); continue; }
+            g.globalAlpha = k; g.fillStyle = p.color; g.shadowColor = p.color; g.shadowBlur = glow ? 7 : 0;
+            g.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+          }
+          g.restore();
+        }
+        for (let i = impacts.length - 1; i >= 0; i--) {
+          const fxp = impacts[i], k = (now - fxp.t) / 420;
+          if (k >= 1) { impacts.splice(i, 1); continue; }
+          g.save(); g.globalAlpha = 1 - k; g.strokeStyle = fxp.color;
+          g.lineWidth = Math.max(1, cell * 0.07); g.shadowColor = fxp.color; g.shadowBlur = glow ? 12 : 0;
+          g.beginPath(); g.arc(fxp.x, fxp.y, cell * (0.25 + k * 1.9) * fxp.scale, 0, 6.283); g.stroke();
+          g.restore();
+        }
         if (trail.length) {
           g.save();
           for (let i = trail.length - 1; i >= 0; i--) {
@@ -407,12 +451,33 @@
           g.restore();
         }
 
+        if (wallBlocks.length) {
+          g.save();
+          wallBlocks.forEach(b => {
+            const x = b.x * cell, y = b.y * cell;
+            g.fillStyle = 'rgba(255,45,118,.42)'; g.shadowColor = '#ff2d76'; g.shadowBlur = glow ? 11 : 0;
+            g.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            g.strokeStyle = 'rgba(255,180,210,.9)'; g.lineWidth = 1; g.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
+            g.fillStyle = 'rgba(255,220,235,.8)'; g.fillRect(x + cell * 0.42, y + cell * 0.42, cell * 0.16, cell * 0.16);
+          });
+          g.restore();
+        }
+        if (core) {
+          const cx = (core.x + 0.5) * cell, cy = (core.y + 0.5) * cell;
+          const k = core.ttl / core.max, size = cell * (0.52 * k + 0.12);
+          g.save(); g.translate(cx, cy); g.rotate(now / 500);
+          g.fillStyle = '#ffe36b'; g.shadowColor = '#ffe36b'; g.shadowBlur = glow ? 20 : 0;
+          g.fillRect(-size / 2, -size / 2, size, size);
+          g.strokeStyle = '#fff7c2'; g.lineWidth = 1.5; g.strokeRect(-size * 0.72, -size * 0.72, size * 1.44, size * 1.44);
+          g.restore();
+        }
         if (food) {
           const cx = (food.x + 0.5) * cell, cy = (food.y + 0.5) * cell;
-          const r = cell * (0.2 + 0.045 * (0.5 + 0.5 * Math.sin(now / 145)));
+          const r = cell * (0.18 + 0.035 * (0.5 + 0.5 * Math.sin(now / 145)));
           g.save();
           g.fillStyle = '#2ee6ff'; g.shadowColor = '#2ee6ff'; g.shadowBlur = glow ? 16 : 0;
-          g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.fill();
+          g.fillRect(cx - r, cy - r, r * 2, r * 2);
+          g.globalAlpha = 0.55; g.fillStyle = '#d9ffff'; g.fillRect(cx - r * 0.35, cy - r * 0.35, r * 0.7, r * 0.7);
           g.strokeStyle = 'rgba(180,250,255,.8)'; g.lineWidth = 1.4;
           g.beginPath(); g.arc(cx, cy, r * 1.65, 0, 6.283); g.stroke();
           g.restore();
