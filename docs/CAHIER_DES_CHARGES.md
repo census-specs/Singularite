@@ -1,40 +1,59 @@
-# Cahier des Charges : Refonte Visuelle et Gameplay du Snake
+# Cahier des Charges : Mode Arcade Simplifié
 
 ## 1. Améliorations Réalisées
-### Direction Artistique Cyberpunk
-- **Serpent** : Faisceau laser continu avec interpolation fluide. Tête énergétique distincte. Queue se désintégrant en pixels carrés lumineux.
-- **Arène** : Racks de serveurs, voyants clignotants (cyan, violet, magenta), lignes de circuits subtiles.
-- **Nourriture** : Pixels carrés lumineux pulsants. Explosion de particules carrées et onde d'impact à la consommation.
-- **Particules** : Système optimisé (carrés avec rotation), limité à 150 simultanées pour les performances mobile.
 
-### Gameplay Enrichi
-- **Murs de Données** : Phase d'avertissement visuelle (clignotement rouge 800ms) avant solidification mortelle.
-- **Fragments Énergétiques** : Amélioration visuelle du cache doré (rotation, halo, réduction de taille). Explosion massive à la collecte.
-- **Pouvoirs** : Effets visuels renforcés pour PHASE (vague violette) et PURGE (explosion dorée/rouge ciblée).
+### Mode Arcade Ultra-Simple
+- **Menu principal** : Liste des 3 jeux disponibles (Snake, 2048, Morpion).
+- **Lancement direct** : Clic sur un jeu → lancement immédiat sans sous-menus.
+- **Système de records** : Sauvegarde du meilleur score par jeu dans localStorage.
+- **Retour automatique** : Après victoire/défaite, retour au menu après 2 secondes.
+
+### Suppression des Modes Complexes
+- ❌ Run Surcharge (roguelite avec mutations)
+- ❌ Daily (seed partagée)
+- ❌ Épure (puzzles sans spawn)
+- ❌ Sous-menus de configuration
+
+### Design Cyberpunk Préservé
+- Cartes de jeux avec bordures colorées et icônes néon.
+- Effets visuels : text-shadow, transitions, hover states.
+- Cohérence avec le reste de l'univers Singularité.
 
 ## 2. Fichiers Modifiés
-- `js/games/snake.js` : Rendu, particules, logique d'avertissement des murs, polish des pouvoirs.
-- `data/story.js` : Mise à jour du texte d'aide `NX.HOWTO.snake`.
+- `js/core/arcade.js` : Version simplifiée complète.
 - `docs/CAHIER_DES_CHARGES.md` : Ce document.
 
 ## 3. Fonctionnalités Préservées
-- Déplacements grille, contrôles clavier/tactiles, règles de collision.
-- Variantes (`v0`, `ramp`, `vmin`, `bars`, `boss`).
-- Progression, score, énergie, gestion des 3 phases du Boss.
-- Interface des pouvoirs (`ctx.spend`, `ctx.phase`).
-- Nettoyage propre dans `destroy()`.
+- ✅ Liste des jeux disponibles (Snake, 2048, Morpion).
+- ✅ Système de records par jeu.
+- ✅ Intégration avec `NX.engine.runGame()`.
+- ✅ Bouton retour vers le menu principal.
+- ✅ Styles CSS injectés dynamiquement.
 
-## 4. Optimisations Mobile
-- Plafond de 150 particules.
-- Mode "effets réduits" (`fx.lite()`) respecté (désactive les halos coûteux).
-- Logique de jeu (`step`) strictement découplée du rendu (`draw`).
+## 4. Architecture
+```
+Menu Arcade
+├── SNAKE (◈) → Lancement direct
+├── 2048 (◫) → Lancement direct
+├── MORPION (✕) → Lancement direct
+└── ← RETOUR → Menu principal
+```
 
-## 5. Checklist de Validation
-- [ ] Chargement sans erreur console.
-- [ ] Contrôles tactiles/clavier réactifs.
-- [ ] Avertissement clignotant des murs de données (~0.8s).
-- [ ] Pouvoir PURGE fonctionnel sur les murs.
-- [ ] Pouvoir PHASE permettant la traversée.
-- [ ] Collecte des caches dorés (taille décroissante, bonus élevé si rapide).
-- [ ] Déroulement des 3 phases du Boss.
-- [ ] Fluidité 60 FPS sur mobile.
+## 5. Sauvegarde des Records
+- Stockés dans `localStorage` sous la clé `singularite`.
+- Structure : `{ arcade: { snake: 1250, g2048: 2048, morpion: 100 } }`.
+- Mise à jour automatique si le nouveau score est supérieur.
+
+## 6. Checklist de Validation
+- [ ] Menu arcade s'affiche correctement.
+- [ ] Les 3 jeux sont listés avec icônes et descriptions.
+- [ ] Clic sur un jeu → lancement direct.
+- [ ] Records affichés sur les cartes de jeux.
+- [ ] Sauvegarde des records après victoire/défaite.
+- [ ] Bouton retour fonctionne.
+- [ ] Styles CSS cohérents avec le thème cyberpunk.
+
+## 7. Prochaines Étapes
+- Ajouter d'autres jeux au fur et à mesure de leur développement.
+- Possibilité d'ajouter des variantes de difficulté (facile/normal/difficile).
+- Intégration avec le système de succès global.
