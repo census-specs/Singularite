@@ -4,7 +4,7 @@
 > Dépôt : https://github.com/census-specs/Singularite
 > Branche de référence : main
 > Dernière mise à jour : 6 décembre 2026
-> Version : 1.0 — état initial et feuille de route
+> Version : 1.1 — Snake : effets dynamiques et arène serveur
 
 ## 1. Vision du jeu
 
@@ -140,7 +140,7 @@ Avant cette refonte, analyser précisément le contrat de NX.engine.runGame, les
 | Ordre | Lot | Priorité | État |
 |---|---|---|---|
 | 0 | Cahier des charges et état initial | Critique | Enregistré |
-| 1 | Refonte visuelle laser du Snake | Haute | À faire |
+| 1 | Refonte visuelle laser et effets dynamiques du Snake | Haute | En cours — validation à faire |
 | 2 | Lisibilité et design des dialogues | Haute | À faire |
 | 3 | Recomposition des scènes animées | Haute | À faire |
 | 4 | Refonte du mode Arcade à choix direct et infini | Haute | À faire |
@@ -181,6 +181,24 @@ Si un test réel dans un navigateur ou sur téléphone n'est pas disponible, le 
 - Vérification effectuée : relecture de la fonction de rendu et contrôle des points d'insertion dans le fichier source avant mise à jour.
 - Tests non exécutés : pas de lancement navigateur/Android ni de test automatisé dans cette session. Le rendu et les performances restent à valider en jeu, notamment sur téléphone.
 - Statut du lot 1 : première passe de code réalisée ; validation visuelle et fonctionnelle encore nécessaire.
+
+
+### 6 décembre 2026 — Lot 1, deuxième passe : animation et arène vivante
+- Fichiers modifiés : js/games/snake.js et data/story.js.
+- Mouvement visuel : interpolation entre les positions de grille pour rendre le faisceau plus fluide entre deux déplacements logiques.
+- Queue : émission de petits pixels carrés qui se dispersent et s'éteignent progressivement ; effets de dispersion renforcés lors des impacts.
+- Collecte : particules carrées lumineuses, onde d'impact et éclatement de pixels à chaque paquet.
+- Cache bonus : apparition périodique d'un gros fragment doré qui rétrécit au fil du temps ; son bonus d'énergie est calculé selon le temps restant, donc la collecte rapide rapporte davantage.
+- Malus : apparition périodique de blocs rouges de données formant des obstacles solides ; collision fatale en cas de contact.
+- Pouvoir : ajout de PURGE à la liste des pouvoirs compatibles du Snake. Lorsqu'il est débloqué, il détruit le bloc de données le plus proche contre le coût d'énergie défini dans NX.POWERS.
+- Arène : décor de racks/serveurs, voyants cyan et magenta, lignes de diagnostic animées.
+- Impacts : effets dédiés à la collecte, à la mort, à la victoire, à PHASE, à PURGE et à la collecte du cache bonus.
+- Aide de jeu : ajout d'explications sur les caches bonus, les blocs solides et PURGE.
+- Préservés : déplacements et collisions de base, croissance, vitesse, objectifs, PHASE, boss et variantes existantes. Les nouveaux blocs sont une mécanique additionnelle réservée aux parties hors boss.
+- Nettoyage : retrait explicite des écouteurs tactiles dans destroy().
+- Vérification effectuée : inspection du code après les commits et contrôle de présence des nouveaux mécanismes. Une déclaration locale du rendu a été corrigée immédiatement après inspection.
+- Tests non exécutés : aucun lancement de navigateur, test automatisé ou essai Android n'a été réalisé. Il reste à contrôler le mouvement en jeu, l'apparition des bonus/malus, l'accès réel à PURGE après déblocage et les performances.
+- Statut : seconde passe de code intégrée ; le lot reste en cours jusqu'à validation visuelle et fonctionnelle.
 
 ## 8. Registre de validation
 
