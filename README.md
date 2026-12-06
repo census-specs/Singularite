@@ -42,3 +42,15 @@ Déclarer le pouvoir dans `NX.POWERS` (`story.js`), l'ajouter à la liste `power
 ## Contrôles
 
 Snake et 2048 : glisser le doigt (ou flèches du clavier). Morpion : toucher une case. Les pouvoirs sont les boutons en bas de l'écran.
+
+## Lot 2 : fonds animés et effets
+
+- `js/core/scenes.js` : fonds animés procéduraux (canvas, aucun fichier) : `rain`, `city`, `eye`, `tunnel`, `racks`, `core`. Dans `story.js`, `scene` / `sceneOut` sur une étape choisit le fond du dialogue d'entrée / de sortie ; `s: 'nom'` sur une ligne change le fond à cet instant.
+- `NX.fx` : `impact(1..3)`, `hitstop(ms)`, `crack(hôte)`, pulsation de la grille sur la basse (`--pulse`).
+- Option **Économie** (Réglages) : réduit particules, glitch, pulsation. Activée par défaut sur téléphone ≤2 Go, et allègement automatique si l'écran rame.
+
+## Lot 4 : mode arcade et musiques
+
+- `js/core/arcade.js` : menu arcade, « Série » (3 vies, boss toutes les 5 manches, bonus au choix entre les manches, combo jusqu'à ×8) et « Snake infini ». Les records sont dans `save.arc` (conservés quand on recommence l'histoire). Les manches sont générées dans `makeRound` : c'est là qu'on règle la difficulté.
+- `NX.engine.runGame(spec, opts)` lance n'importe quel jeu hors histoire (utilisé par l'arcade).
+- `js/core/music.js` : lit les MP3 du dossier `musics/` (chemin changeable avec `NX.MUSIC_BASE`). Option Réglages « Musique réelle » (désactivée par défaut, pour ne pas consommer de données sans accord) et bouton de téléchargement hors ligne (Cache API). Si un fichier manque, la basse synthétisée prend le relais. Pistes utilisées : menu, dialogue, act1_play, puzzle, boss_guardian, arcade (act2_play dès que l'acte II existe).
