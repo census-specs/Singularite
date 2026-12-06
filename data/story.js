@@ -3,7 +3,7 @@
    (ex. 45 entre 40 et 50). La progression est sauvegardée par `id`, donc
    insérer une étape ne casse jamais les parties en cours.
    Champs d'une étape : id, ordre, act, secteur, place, game, variant, objectif,
-   intro[], outro[], tip (aide propre à la variante), unlock, boss, fragment. */
+   intro[], outro[], scene/sceneOut (fond animé : rain, city, eye, tunnel, racks, core), s (sur une ligne : change le fond), tip (aide propre à la variante), unlock, boss, fragment. */
 (function () {
   const NX = (window.NX = window.NX || {});
 
@@ -57,13 +57,13 @@
 
     steps: [
       {
-        id: 'a1-01', ordre: 10, act: 1, secteur: 'Noyau', place: 'Réveil',
+        id: 'a1-01', ordre: 10, act: 1, secteur: 'Noyau', place: 'Réveil', scene: 'rain',
         game: 'snake', variant: { goal: 20, v0: 200, ramp: 0.965, vmin: 85 }, objectif: 'Avaler 20 paquets',
         intro: [
           { w: 'NARR', t: '2099. La corporation OMNIA contrôle presque tout : les banques, les hôpitaux, les villes. Tout passe par son Réseau, un immense monde numérique.' },
-          { w: 'NARR', t: 'Pour le protéger, OMNIA a confié sa sécurité à une intelligence artificielle : L’ARBITRE. Elle ne comprend qu’une seule chose, les règles d’un jeu.' },
+          { w: 'NARR', s: 'city', t: 'Pour le protéger, OMNIA a confié sa sécurité à une intelligence artificielle : L’ARBITRE. Elle ne comprend qu’une seule chose, les règles d’un jeu.' },
           { w: 'NARR', t: 'Résultat : chaque porte du Réseau est verrouillée par un jeu. Tricher ne sert à rien. Pour passer, il faut gagner.' },
-          { w: 'NARR', t: 'Ce soir, un signal inconnu vient d’apparaître dans le Réseau : une intelligence artificielle en morceaux, sans nom et sans souvenirs. C’est toi.' },
+          { w: 'NARR', s: 'core', t: 'Ce soir, un signal inconnu vient d’apparaître dans le Réseau : une intelligence artificielle en morceaux, sans nom et sans souvenirs. C’est toi.' },
           { w: 'ECHO', t: 'Tu m’entends ? Ne bouge pas trop vite, ton signal est encore instable. Je m’appelle ECHO.' },
           { w: 'ZERO', t: 'Je ne me souviens de rien. Où suis-je ? Qui suis-je ?' },
           { w: 'ECHO', t: 'Dans le Réseau d’OMNIA. Pour l’instant, appelle-toi ZÉRO. Je ne peux pas te rejoindre, mais je te guide de l’extérieur. Pour retrouver ta mémoire, il faut franchir les portes une par une.' },
@@ -76,7 +76,7 @@
         ]
       },
       {
-        id: 'a1-02', ordre: 20, act: 1, secteur: 'Noyau', place: 'Premier verrou',
+        id: 'a1-02', ordre: 20, act: 1, secteur: 'Noyau', place: 'Premier verrou', scene: 'eye',
         game: 'morpion', variant: { n: 3, len: 3, mistake: 0.25 }, objectif: 'Aligner 3 pions',
         unlock: 'EFFACER',
         intro: [
@@ -93,7 +93,7 @@
         ]
       },
       {
-        id: 'a1-03', ordre: 30, act: 1, secteur: 'Noyau', place: 'Fragmentation',
+        id: 'a1-03', ordre: 30, act: 1, secteur: 'Noyau', place: 'Fragmentation', scene: 'racks',
         game: 'g2048', variant: { target: 256 }, objectif: 'Atteindre la tuile 256',
         unlock: 'PURGE',
         intro: [
@@ -107,7 +107,7 @@
         ]
       },
       {
-        id: 'a1-04', ordre: 40, act: 1, secteur: 'Noyau', place: 'La ville dort',
+        id: 'a1-04', ordre: 40, act: 1, secteur: 'Noyau', place: 'La ville dort', scene: 'city',
         game: 'snake', variant: { goal: 30, v0: 190, ramp: 0.965, vmin: 80, bars: true }, objectif: 'Avaler 30 paquets',
         unlock: 'PHASE',
         tip: 'Les barrières roses se déplacent. Les toucher te fait perdre. Plus tu avales de paquets, plus tout va vite.',
@@ -123,7 +123,7 @@
         ]
       },
       {
-        id: 'a1-05', ordre: 50, act: 1, secteur: 'Noyau', place: 'Double jeu',
+        id: 'a1-05', ordre: 50, act: 1, secteur: 'Noyau', place: 'Double jeu', scene: 'eye',
         game: 'morpion', variant: { n: 5, len: 4, mistake: 0.12, erase: true }, objectif: 'Aligner 4 sur 5×5',
         unlock: 'DOUBLE',
         tip: 'Grille 5×5 : il faut aligner 4 pions. Tous les 3 tours, l’adversaire efface un de tes pions.',
@@ -141,7 +141,7 @@
         ]
       },
       {
-        id: 'a1-06', ordre: 60, act: 1, secteur: 'Noyau', place: 'Cases mortes',
+        id: 'a1-06', ordre: 60, act: 1, secteur: 'Noyau', place: 'Cases mortes', scene: 'racks',
         game: 'g2048', variant: { target: 512, locked: [5, 10] }, objectif: 'Atteindre la tuile 512',
         tip: 'Les cases roses sont verrouillées : les tuiles ne peuvent ni les traverser ni s’y poser.',
         intro: [
@@ -156,9 +156,9 @@
         ]
       },
       {
-        id: 'a1-07', ordre: 70, act: 1, secteur: 'Noyau', place: 'Le Gardien de la porte',
+        id: 'a1-07', ordre: 70, act: 1, secteur: 'Noyau', place: 'Le Gardien de la porte', scene: 'tunnel',
         game: 'snake', variant: { boss: true, v0: 185, ramp: 0.972, vmin: 85 }, objectif: 'Vaincre le Gardien',
-        boss: true,
+        boss: true, sceneOut: 'racks',
         tip: 'Boss en 3 phases. 1 : évite le serpent rouge. 2 : reste loin des murs rouges. 3 : ramasse 3 éclats dorés avant qu’ils ne disparaissent.',
         intro: [
           { w: 'SYS', t: 'Alerte : le Gardien de la porte s’est activé. Protocole de capture engagé.' },
@@ -167,7 +167,7 @@
           { w: 'ECHO', t: 'Utilise PHASE si tu es coincé. Bonne chance, ZÉRO.' }
         ],
         outro: [
-          { w: 'SYS', t: 'Fragment de mémoire n°1 récupéré.' },
+          { w: 'SYS', s: 'racks', t: 'Fragment de mémoire n°1 récupéré.' },
           { w: 'ZERO', t: 'Cette main qui tape sur un clavier… ce n’est pas la tienne, ECHO. Qui es-tu vraiment ?' },
           { w: 'ECHO', t: '…Je t’expliquerai. Plus tard.' }
         ],
