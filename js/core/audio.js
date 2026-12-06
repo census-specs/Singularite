@@ -14,6 +14,10 @@
       A.out = A.ctx.createGain();
       A.out.gain.value = 0.8;
       A.out.connect(A.ctx.destination);
+      A.an = A.ctx.createAnalyser();           // sert à faire pulser la grille sur la basse
+      A.an.fftSize = 256; A.an.smoothingTimeConstant = 0.6;
+      A.out.connect(A.an);
+      A.buf = new Uint8Array(A.an.frequencyBinCount);
     } catch (e) { A.ctx = null; }
     A.sync();
   };
@@ -65,5 +69,22 @@
     }, 240);
   }
   function stopMusic() { clearInterval(musicTimer); musicTimer = 0; }
-  A.sync = function () { if (A.ctx && A.sound && A.music) startMusic(); else stopMusic(); };
+  A.sync = function () {
+    if (NX.music) NX.music.sync();
+    const real = NX.music && NX.music.active();
+    if (A.ctx && A.sound && A.music && !real) startMusic(); else stopMusic();   // la basse synthétisée sert de secours
+    if (NX.fx && NX.fx.pulseSync) NX.fx.pulseSync();
+  };
+
+  /* Niveau de basse lissé, de 0 à 1. */
+  let lvl = 0;
+  A.level = function () {
+    if (!A.an) return 0;
+    A.an.getByteFrequencyData(A.buf);
+    let s = 0;
+    for (let i = 1; i < 6; i++) s += A.buf[i];
+    const raw = Math.max(0, s / 5 / 255 - 0.3) / 0.7;
+    lvl = lvl * 0.6 + raw * 0.4;
+    return Math.min(1, lvl * 1.5);
+  };
 })();
