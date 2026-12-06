@@ -90,13 +90,15 @@
         game: 'g2048', variant: { target: 256 }, objectif: 'Atteindre la tuile 256',
         unlock: 'PURGE',
         intro: [
-          { w: 'ECHO', t: 'Cette porte est un puzzle : le 2048.' },
-          { w: 'ECHO', t: 'Fusionne les tuiles identiques. Vise 256.' },
-          { w: 'ZERO', t: 'Fusionner des fragments… je commence à comprendre.' }
+          { w: 'ECHO', t: 'Cette grille est un ancien protocole de compression mémoire. OMNIA y a dispersé des fragments de données.' },
+          { w: 'ECHO', t: 'Chaque tuile porte une signature. Fusionne deux signatures identiques pour reconstruire un fragment plus dense. Atteins 256.' },
+          { w: 'ZERO', t: 'Alors je ne joue pas seulement pour ouvrir la porte. Je rassemble ce qu’on m’a arraché.' },
+          { w: 'ECHO', t: 'Exactement. Mais reste attentif : le système peut injecter des données parasites.' }
         ],
         outro: [
-          { w: 'ECHO', t: 'Chaque fusion te rend plus entier.' },
-          { w: 'SYS', t: 'Pouvoir débloqué : PURGE. Il supprime une tuile gênante.' }
+          { w: 'ZERO', t: 'Les fragments se sont assemblés… j’ai presque reconnu quelque chose.' },
+          { w: 'ECHO', t: 'La grille a reconstitué une structure de ta mémoire. Chaque fusion te rapproche de toi-même.' },
+          { w: 'SYS', t: 'Pouvoir débloqué : PURGE. Il permet d’effacer une tuile gênante.' }
         ]
       },
       {
@@ -138,10 +140,10 @@
         game: 'g2048', variant: { target: 512, locked: [5, 10] }, objectif: 'Atteindre la tuile 512',
         tip: 'Cases verrouillées et anomalies télégraphiées.',
         intro: [
-          { w: 'SYS', t: 'Secteur 6 : anomalies détectées.' },
-          { w: 'ECHO', t: 'Des cases rouges vont se solidifier. Elles sont télégraphiées 3 coups à l'avance.' },
-          { w: 'ECHO', t: 'Utilise PHASE pour les ignorer temporairement, ou PURGE pour supprimer une tuile gênante.' },
-          { w: 'ZERO', t: 'Je sens que le Réseau résiste.' }
+          { w: 'SYS', t: 'Secteur 6 : intrusion de données corrompues détectée.' },
+          { w: 'ECHO', t: 'Le pare-feu transforme certaines cases en zones interdites. Leur emplacement est annoncé trois coups à l’avance.' },
+          { w: 'ECHO', t: 'PHASE te permet de traverser temporairement les anomalies. PURGE efface une tuile qui bloque tes combinaisons.' },
+          { w: 'ZERO', t: 'Le Réseau ne protège pas seulement ses portes. Il essaie de réécrire mes souvenirs.' }
         ],
         outro: [
           { w: 'ZERO', t: 'J'ai traversé les anomalies.' },
